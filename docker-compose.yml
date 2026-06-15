@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: customer360
+      POSTGRES_USER: customer360
+      POSTGRES_PASSWORD: customer360
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U customer360 -d customer360"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  etl:
+    build: .
+    command: sh -c "python scripts/generate_sample_data.py && python -m src.etl.pipeline"
+    environment:
+      DATABASE_URL: postgresql+psycopg://customer360:customer360@db:5432/customer360
+      RAW_DATA_DIR: data/raw
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://customer360:customer360@db:5432/customer360
+    ports:
+      - "8000:8000"
+    depends_on:
+      etl:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:
+

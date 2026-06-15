@@ -1,0 +1,28 @@
+Total Revenue = SUM(bi_sales[revenue])
+
+Total Profit = SUM(bi_sales[profit])
+
+Profit Margin % = DIVIDE([Total Profit], [Total Revenue], 0)
+
+Customer Count = DISTINCTCOUNT(bi_sales[customer_id])
+
+Order Count = DISTINCTCOUNT(bi_sales[order_id])
+
+Average Order Value = DIVIDE([Total Revenue], [Order Count], 0)
+
+Previous Month Revenue =
+CALCULATE([Total Revenue], DATEADD(bi_sales[full_date], -1, MONTH))
+
+Revenue Growth % =
+DIVIDE([Total Revenue] - [Previous Month Revenue], [Previous Month Revenue], 0)
+
+Repeat Customers =
+COUNTROWS(
+    FILTER(
+        VALUES(bi_sales[customer_id]),
+        CALCULATE(DISTINCTCOUNT(bi_sales[order_id])) > 1
+    )
+)
+
+Repeat Purchase Rate % = DIVIDE([Repeat Customers], [Customer Count], 0)
+
